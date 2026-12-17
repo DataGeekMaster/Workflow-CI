@@ -25,14 +25,18 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
 
-    tracking_uri = os.environ.get("MLFLOW_TRACKING_URI")
-    if not tracking_uri:
-        mlruns_dir = (BASE_DIR / "mlruns").resolve()
-        mlruns_dir.mkdir(parents=True, exist_ok=True)
-        tracking_uri = mlruns_dir.as_uri()
+    in_mlflow_run = bool(os.environ.get("MLFLOW_RUN_ID"))
+    if not in_mlflow_run:
+        tracking_uri = os.environ.get("MLFLOW_TRACKING_URI")
+        if not tracking_uri:
+            mlruns_dir = (BASE_DIR / "mlruns").resolve()
+            mlruns_dir.mkdir(parents=True, exist_ok=True)
+            tracking_uri = mlruns_dir.as_uri()
+        mlflow.set_tracking_uri(tracking_uri)
+        mlflow.set_experiment("workflow_ci_fadhil_fajri_rahsb03")
+    else:
+        tracking_uri = mlflow.get_tracking_uri()
 
-    mlflow.set_tracking_uri(tracking_uri)
-    mlflow.set_experiment("workflow_ci_fadhil_fajri_rahiaqv")
     mlflow.sklearn.autolog(log_models=True)
 
     train_df = pd.read_csv(DATA_DIR / "train.csv")
@@ -43,7 +47,8 @@ def main() -> None:
     X_test = test_df.drop(columns=[TARGET_COL])
     y_test = test_df[TARGET_COL]
 
-    with mlflow.start_run(run_name="ci_logreg"):
+    ctx = mlflow.start_run() if not in_mlflow_run else mlflow.start_run(run_id=os.environ["MLFLOW_RUN_ID"])
+    with ctx:
         model = LogisticRegression(max_iter=args.max_iter, random_state=42)
         model.fit(X_train, y_train)
 
