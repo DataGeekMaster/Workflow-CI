@@ -23,7 +23,7 @@ jobs:
           pip install mlflow==2.19.0 scikit-learn==1.5.2 pandas==2.2.3 numpy==1.26.4
 
       - name: Run MLProject training
-        run: mlflow run MLproject --env-manager=local -P max_iter=1000
+        run: mlflow run MLProject --env-manager=local -P max_iter=1000
 
       - name: Upload MLflow artifacts
         uses: actions/upload-artifact@v4
